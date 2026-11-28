@@ -3,7 +3,11 @@ SMR is a secure web application built for CSCI 4830: Intro to Software Engineeri
 It allows the user to track their past prescriptions and add new ones using a dashboard. 
 There is also a way to include notifications for caretakers as well.
 ## Demo
-launch templates/index.html
+1. Install Flask
+2. Cd to SeniorMedicationReminder
+3. run **flask --app app
+4. Terminal output should give you a local URL. Open to launch server.
+
 ## Key features
 - **Text/Email Reminders:** Reminders are sent to your email or phone. 
 - **Calendar:** A visual aid to help organize multiple prescriptions to create a steady regimen.
