@@ -1,4 +1,6 @@
 const nodemailer = require("nodemailer");
+const {get_users_id } = require("../users");
+
 
 const html = `
 
@@ -14,19 +16,29 @@ const authentication_ = nodemailer.createTransport({
     auth: {
         user: 'iamerror98@gmail.com',
 
-        //put the email and password for the email here. Erased the previous one because I do not want to be hacked.
+        //put the email and password for the email here. Password can only be used for this
         pass: 'zufn gdxh ingl gbws',
   }
 });
+async function send_email() {
 
-const mail_options = {
-    from: 'iamerror98@gmail.com',
-    //You can add multiple recipients by doing this...
-    // to: ['recipient1@example.com', 'recipient2@example.com'],
-    to: 'jhamon@unomaha.edu',
-    subject: 'Medication Reminder',
-    html: html
-};   
+    const contact_info = get_users_id;
+
+    for (const contact of contact_info) {
+        //if (!contact.email) continue;
+
+        await transporter.send_email({
+            from: 'iamerror98@gmail.com',
+            to: contact.email,
+            subject: 'Medication Reminder',
+            html: html
+        });
+
+        console.log(`Email sent to ${contact.email}`);
+    };
+    
+};
+
 
 authentication_.sendMail(mail_options, (err,info)=> {
     if(err) {
