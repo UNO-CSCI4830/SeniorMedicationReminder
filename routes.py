@@ -7,7 +7,7 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import get_db
-from scheduling import DAYS, medication_states, next_due
+from scheduling import DAYS, medication_states, next_due, save_dose, save_elapsed_doses
 
 main = Blueprint('main', __name__)
 
@@ -21,24 +21,24 @@ def login_required(view):
 
     return wrapped_view
 
-# Checks whether a user has a logged-in session
-# Redirects visitors who aren't logged in to the login page
-# Allows logged-in users to continue to the requested page
-# Lets us reuse this check across multiple routes
-
 @main.post('/medications/<int:medication_id>/delete')
 @login_required
 def delete_medication(medication_id):
     db = get_db()
-    cursor = db.execute('DELETE FROM medications WHERE id = ? AND user_id = ?', (medication_id, session['user_id']))
-    if cursor.rowcount == 0:
+    user_id = session['user_id']
+    db.execute('BEGIN IMMEDIATE')
+    medication = db.execute('SELECT * FROM medications WHERE id = ? AND user_id = ?',
+                            (medication_id, user_id)).fetchone()
+    if medication is None:
         abort(404)
+    save_elapsed_doses(db, medication, datetime.now(timezone.utc).timestamp())
+    db.execute('DELETE FROM medications WHERE id = ? AND user_id = ?', (medication_id, user_id))
     db.commit()
     return redirect(url_for('main.home'), code=303)
 
 
 @main.route('/')
-@login_required # Tells Flask to check whether someone is logged in before displaying the dashboard
+@login_required
 def home():
     return render_template('index.html', medications=medication_states(session['user_id']))
 
@@ -48,10 +48,11 @@ def signup():
     if request.method == "POST":
         first_name = request.form.get("firstname", "").strip()
         email = request.form.get("email", "").strip().lower()
+        phone_number = request.form.get("phone_number", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
 
-        if not first_name or not email or not password:
+        if not first_name or not email or not phone_number or not password:
             return render_template("signup.html", error="Please fill in all required fields.")
 
         if password != confirm_password:
@@ -72,21 +73,14 @@ def signup():
         password_hash = generate_password_hash(password)
 
         db.execute(
-            "INSERT INTO users (first_name, email, password_hash) VALUES (?, ?, ?)",
-            (first_name, email, password_hash)
+            "INSERT INTO users (first_name, email, phone, password_hash) VALUES (?, ?, ?, ?)",
+            (first_name, email, phone_number, password_hash)
         )
         db.commit()
 
         return redirect(url_for("main.login"))
 
     return render_template("signup.html")
-
-# Collects the first name, email, and password
-# Checks that the passwords match
-# Requires a password of at least 8 characters
-# Prevents duplicate email accounts
-# Hashes the password before saving it
-# Sends the user to the login page after successful registration
 
 
 #Login
@@ -115,18 +109,11 @@ def login():
 
     return render_template("login.html")
 
-# Accepts login submissions through POST
-# Finds the account by email
-# Checks the submitted password against the stored hash
-# Saves the user's ID and first name in their session
-# Redirects successful logins to the dashboard
-
 @main.post("/logout")
 @login_required
 def logout():
     session.clear()
     return redirect(url_for("main.login"))
-# Logs the user out by clearing their session and sends them back to the login page
 
 
 @main.get('/schedule')
@@ -188,6 +175,39 @@ def schedule():
                            selected_day=selected_day, agenda=agenda, reminders=reminders)
 
 
+@main.get('/history')
+@login_required
+def history():
+    user_id = session['user_id']
+    medication_states(user_id)
+    zone = ZoneInfo(current_app.config['REMINDER_TIMEZONE'])
+    now = datetime.now(zone)
+    days = request.args.get('days', 7, type=int)
+    if days not in (7, 30):
+        days = 7
+    selected = request.args.get('medication', type=int)
+    first_day = now.date() - timedelta(days=days - 1)
+    start = datetime.combine(now.date() - timedelta(days=29), time.min, tzinfo=zone).timestamp()
+    rows = get_db().execute('''
+        SELECT * FROM medication_history
+        WHERE user_id = ? AND scheduled_at BETWEEN ? AND ?
+        ORDER BY scheduled_at DESC, name COLLATE NOCASE, medication_id
+    ''', (user_id, start, now.timestamp()))
+    groups = {}
+    options = {}
+    for row in rows:
+        options.setdefault(row['medication_id'], row['name'])
+        if selected is not None and row['medication_id'] != selected:
+            continue
+        scheduled = datetime.fromtimestamp(row['scheduled_at'], zone)
+        if scheduled.date() < first_day:
+            continue
+        recorded = datetime.fromtimestamp(row['recorded_at'], zone) if row['recorded_at'] is not None else None
+        groups.setdefault(scheduled.date(), []).append((row, scheduled, recorded))
+    return render_template('history.html', groups=groups, days=days, selected=selected,
+                           options=sorted(options.items(), key=lambda item: item[1].casefold()))
+
+
 @main.get('/api/medications/statuses')
 @login_required
 def medication_statuses():
@@ -236,6 +256,9 @@ def add_medication(medication_id=None):
         ZoneInfo(zone)
     except (ZoneInfoNotFoundError, ValueError):
         return jsonify(error='Choose a valid reminder timezone.'), 400
+    now = datetime.now(timezone.utc)
+    if existing:
+        save_elapsed_doses(db, existing, now.timestamp())
     if (existing and existing['reminder_frequency'] == frequency
             and existing['reminder_time'] == time and existing['reminder_timezone'] == zone
             and (frequency == 'daily' or existing['reminder_day'] == day)):
@@ -244,25 +267,28 @@ def add_medication(medication_id=None):
         db.commit()
         return jsonify(id=medication_id, status=existing['status'])
 
-    now = datetime.now(timezone.utc)
     due = next_due(None if frequency == 'daily' else day, time, zone, now)
     if frequency == 'daily':
         day = DAYS[datetime.fromtimestamp(due, ZoneInfo(zone)).weekday()]
     values = (name.strip(), dose.strip(), day, time, due, zone, frequency)
     if existing:
+        status = 'taken' if existing['status'] == 'taken' and existing['scheduled_at'] == due else 'upcoming'
         db.execute('''
             UPDATE medications
             SET name = ?, dose_amount = ?, reminder_day = ?, reminder_time = ?,
                 scheduled_at = ?, reminder_timezone = ?, reminder_frequency = ?,
-                status = 'upcoming', created_at = ?
+                status = ?, created_at = ?
             WHERE id = ? AND user_id = ?
-        ''', (*values, now.strftime('%Y-%m-%d %H:%M:%S'), medication_id, user_id))
+        ''', (*values, status, now.strftime('%Y-%m-%d %H:%M:%S'), medication_id, user_id))
         db.commit()
-        return jsonify(id=medication_id, status='upcoming')
+        return jsonify(id=medication_id, status=status)
 
+    # Keep IDs distinct from medications that survive only in history.
     cursor = db.execute(
-        'INSERT INTO medications (name, dose_amount, reminder_day, reminder_time, scheduled_at, '
-        'reminder_timezone, reminder_frequency, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO medications (id, name, dose_amount, reminder_day, reminder_time, scheduled_at, '
+        'reminder_timezone, reminder_frequency, user_id) VALUES ('
+        'MAX(COALESCE((SELECT MAX(id) FROM medications), 0), '
+        'COALESCE((SELECT MAX(medication_id) FROM medication_history), 0)) + 1, ?, ?, ?, ?, ?, ?, ?, ?)',
         (*values, user_id),
     )
     db.commit()
@@ -276,9 +302,19 @@ def update_status(medication_id):
     if status != 'taken':
         abort(400, description='Use Mark as taken to confirm this medication.')
     db = get_db()
-    cursor = db.execute('UPDATE medications SET status = ? WHERE id = ? AND user_id = ?', (status, medication_id, session['user_id']))
-    if cursor.rowcount == 0:
+    user_id = session['user_id']
+    db.execute('BEGIN IMMEDIATE')
+    medication = db.execute('SELECT * FROM medications WHERE id = ? AND user_id = ?',
+                            (medication_id, user_id)).fetchone()
+    if medication is None:
         abort(404)
+    expected = request.form.get('scheduled_at')
+    if expected is not None and expected != str(medication['scheduled_at']):
+        abort(409, description='This reminder has changed. Return to the dashboard and check the scheduled dose.')
+    if medication['status'] != 'taken':
+        recorded_at = int(datetime.now(timezone.utc).timestamp())
+        save_dose(db, medication, medication['scheduled_at'], True, recorded_at)
+        db.execute('UPDATE medications SET status = ? WHERE id = ? AND user_id = ?', (status, medication_id, user_id))
     db.commit()
     return redirect(url_for('main.home'), code=303)
 
@@ -319,6 +355,7 @@ def delete_account():
 @main.route("/change-password", methods=["POST"])
 @login_required
 def change_password():
+
     current_password = request.form.get("current_password", "")
     new_password = request.form.get("new_password", "")
     confirm_password = request.form.get("confirm_password", "")
@@ -326,21 +363,22 @@ def change_password():
     if not current_password or not new_password or not confirm_password:
         return render_template("accountSetting.html", error="Please fill in all required fields.")
 
-    if current_password == new_password:
-        return render_template("accountSetting.html", error="New password must be different from current password.")
-
-    if len(new_password) < 8:
-        return render_template("accountSetting.html", error="Password must be atleast 8 characters.")
-
-    if new_password != confirm_password:
-        return render_template("accountSetting.html", error="New passwords do not match.")
-
     db = get_db()
     user = db.execute("SELECT password_hash FROM users WHERE id = ?", (session["user_id"],)
         ).fetchone()
 
     if not user or not check_password_hash(user["password_hash"], current_password):
         return render_template("accountSetting.html", error="Current password is incorrect.")
+    
+    if current_password == new_password:
+        return render_template("accountSetting.html", error="New password must be different from current password.")
+
+    if len(new_password) < 8:
+        return render_template("accountSetting.html", error="Password must be at least 8 characters.")
+
+    if new_password != confirm_password:
+        return render_template("accountSetting.html", error="New passwords do not match.")
+
 
     new_hash = generate_password_hash(new_password)
     db.execute("UPDATE users SET password_hash = ? WHERE id = ?", (new_hash, session["user_id"])
@@ -348,3 +386,65 @@ def change_password():
     db.commit()
 
     return render_template("accountSetting.html", success="Password updated!")
+
+#routes add guardian email
+@main.route("/update-guardian-email", methods=["POST"])
+@login_required
+def update_guardian_email():
+    guardian_email = request.form.get("guardian_email", "").strip().lower()
+
+    db = get_db()
+    user = db.execute(
+        "SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
+
+    if not guardian_email:
+        return render_template(
+            "accountSetting.html", user=user, guardian_error="Please fill in all required fields.")
+
+    if user and guardian_email == user["email"].lower():
+        return render_template(
+            "accountSetting.html", user=user, guardian_error="Guardian email must be different from your account email.")
+
+    db.execute(
+        "UPDATE users SET guardian_email = ? WHERE id = ?",
+        (guardian_email, session["user_id"]))
+    db.commit()
+
+    user = db.execute(
+        "SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
+
+    return render_template(
+        "accountSetting.html", user=user, guardian_success="Guardian email updated!")
+
+#routes add phone number
+@main.route("/update-phone", methods=["POST"])
+@login_required
+def update_phone():
+    phone = request.form.get("phone_number", "").strip()
+
+    db = get_db()
+    user = db.execute(
+        "SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
+
+    if not phone:
+        return render_template("accountSetting.html", user=user, phone_error="Please fill in all required fields.")
+
+    if len(phone) < 10:
+        return render_template("accountSetting.html", user=user, phone_error="Please enter a valid phone number.")
+
+    existing_phone = db.execute(
+        "SELECT id FROM users WHERE phone = ? AND id != ?",
+        (phone, session["user_id"])).fetchone()
+
+    if existing_phone:
+        return render_template("accountSetting.html", user=user, phone_error="An account with that phone number already exists.")
+
+    db.execute(
+        "UPDATE users SET phone = ? WHERE id = ?",
+        (phone, session["user_id"]))
+    db.commit()
+
+    user = db.execute(
+        "SELECT * FROM users WHERE id = ?", (session["user_id"],)).fetchone()
+
+    return render_template("accountSetting.html", user=user, phone_success="Phone number updated!")
