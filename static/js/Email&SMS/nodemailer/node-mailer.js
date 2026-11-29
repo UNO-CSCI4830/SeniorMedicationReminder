@@ -16,7 +16,8 @@ const authentication_ = nodemailer.createTransport({
     auth: {
         user: 'iamerror98@gmail.com',
 
-        //put the email and password for the email here. Password can only be used for this
+        //put the email and password for the email here. 
+        // Password can only be used for this
         pass: 'zufn gdxh ingl gbws',
   }
 });
@@ -27,9 +28,19 @@ async function send_email() {
     for (const contact of contact_info) {
         //if (!contact.email) continue;
 
+        let recipients = [];
+
+        if (contact.email){
+            recipients.push(contact.email)
+        }
+
+        if (contact.guardian_email) {
+            recipients.push(contact.guardian_email)
+        }
+
         await transporter.send_email({
             from: 'iamerror98@gmail.com',
-            to: contact.email,
+            to: recipients.join(','),
             subject: 'Medication Reminder',
             html: html
         });
