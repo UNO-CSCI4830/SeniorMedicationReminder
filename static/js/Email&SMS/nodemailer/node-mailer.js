@@ -1,3 +1,4 @@
+require('dotenv').config();
 const nodemailer = require("nodemailer");
 
 const html = `
@@ -7,7 +8,7 @@ const html = `
 `;
 
 // Create a transporter using SMTP
-const authentication_ = nodemailer.createTransport({
+const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
@@ -18,6 +19,39 @@ const authentication_ = nodemailer.createTransport({
         pass: 'zufn gdxh ingl gbws',
   }
 });
+<<<<<<< Updated upstream
+=======
+async function send_email() {
+
+    const contact_info = get_users_id;
+
+    for (const contact of contact_info) {
+        //if (!contact.email) continue;
+
+        let recipients = [];
+
+        if (contact.email){
+            recipients.push(contact.email)
+        }
+
+        if (contact.guardian_email) {
+            recipients.push(contact.guardian_email)
+        }
+
+        if (recipients.length === 0) continue;
+
+        await transporter.sendMail({
+            from: 'iamerror98@gmail.com',
+            to: recipients.join(','),
+            subject: 'Medication Reminder',
+            html: html
+        });
+
+        console.log(`Email sent to ${recipients.join(',')}`);
+    };
+    
+};
+>>>>>>> Stashed changes
 
 const mail_options = {
     from: 'iamerror98@gmail.com',
@@ -35,3 +69,5 @@ authentication_.sendMail(mail_options, (err,info)=> {
         console.log(info)
         }
     });
+
+module.exports = { send_email }
