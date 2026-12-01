@@ -5,6 +5,144 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Account Settings</title>
+
+<style>
+    /* General Page Style */
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+        background-color: #f5f6fa;
+        color: #333;
+    }
+
+    /* Header */
+    .profile-header {
+        background-color: white;
+        padding: 20px 40px;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .back-link {
+        text-decoration: none;
+        color: #2563eb;
+        font-size: 15px;
+        font-weight: bold;
+    }
+
+    .back-link:hover {
+        text-decoration: underline;
+    }
+
+    /* Main Container */
+    .profile-container {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    /* Page Title */
+    .page-title {
+        font-size: 28px;
+        margin-bottom: 10px;
+    }
+
+    .page-description {
+        color: #666;
+        font-size: 15px;
+        margin-bottom: 30px;
+    }
+
+    /* Settings Cards */
+    .profile-card {
+        background-color: white;
+        padding: 25px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .profile-card h2 {
+        font-size: 20px;
+        margin-top: 0;
+        margin-bottom: 8px;
+    }
+
+    .section-description {
+        color: #777;
+        font-size: 14px;
+        margin-bottom: 20px;
+    }
+
+    /* Each Setting Row */
+    .option-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        padding: 20px 0;
+        border-top: 1px solid #eee;
+    }
+
+    .option-row strong {
+        font-size: 15px;
+    }
+
+    .option-row p {
+        color: #777;
+        font-size: 14px;
+        margin: 6px 0 0;
+        line-height: 1.5;
+    }
+
+    /* Buttons */
+    .action-button {
+        background-color: #2563eb;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 10px 18px;
+        font-size: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .action-button:hover {
+        background-color: #1d4ed8;
+    }
+
+    /* Delete Button */
+    .danger-button {
+        background-color: #dc2626;
+    }
+
+    .danger-button:hover {
+        background-color: #b91c1c;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 600px) {
+        .profile-header {
+            padding: 20px;
+        }
+
+        .profile-container {
+            margin: 25px auto;
+        }
+
+        .profile-card {
+            padding: 20px;
+        }
+
+        .option-row {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 12px;
+        }
+    }
+</style>
+
 </head>
 
 <body>

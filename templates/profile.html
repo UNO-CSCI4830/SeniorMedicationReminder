@@ -2,11 +2,167 @@
 <!DOCTYPE html>
 <html lang="en">
 
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile - Senior Medication Reminder</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+
+        /* Header */
+        .profile-header {
+            background-color: white;
+            padding: 20px 40px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .back-link {
+            color: #2563eb;
+            text-decoration: none;
+            font-size: 16px;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Main Container */
+        .profile-container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .page-title {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .page-description {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        /* Profile Cards */
+        .profile-card {
+            background-color: white;
+            padding: 30px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .profile-card h2 {
+            font-size: 22px;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .section-description {
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        /* Form Layout */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-field label {
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .form-field input,
+        .form-field select {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: white;
+        }
+
+        .form-field input:focus,
+        .form-field select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        /* Save Button */
+        .section-footer {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 25px;
+            margin-bottom: 40px;
+        }
+
+        .save-button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .save-button:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* Mobile Styling */
+        @media (max-width: 600px) {
+            .profile-header {
+                padding: 20px;
+            }
+
+            .profile-container {
+                margin: 20px auto;
+            }
+
+            .profile-card {
+                padding: 20px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: span 1;
+            }
+
+            .save-button {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
+
 
 <body>
 
@@ -54,28 +210,6 @@
                     <input id="email" type="email"
                            placeholder="example@email.com">
                 </div>
-
-                <!-- Preferred Language -->
-                <div class="form-field">
-                    <label for="language">Preferred Language</label>
-                    <select id="language">
-                        <option>English</option>
-                        <option>Spanish</option>
-                        <option>Karen</option>
-                    </select>
-                </div>
-
-                <!-- Time Zone -->
-                <div class="form-field">
-                    <label for="timezone">Time Zone</label>
-                    <select id="timezone">
-                        <option>Central Time</option>
-                        <option>Eastern Time</option>
-                        <option>Mountain Time</option>
-                        <option>Pacific Time</option>
-                    </select>
-                </div>
-
             </div>
         </section>
 
