@@ -1,5 +1,5 @@
 const nodemailer = require("nodemailer");
-const {get_users_id } = require("../users");
+const {get_users_id} = require("../users");
 
 
 const html = `
@@ -9,7 +9,7 @@ const html = `
 `;
 
 // Create a transporter using SMTP
-const authentication_ = nodemailer.createTransport({
+const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
@@ -23,12 +23,10 @@ const authentication_ = nodemailer.createTransport({
 });
 async function send_email() {
 
-    const contact_info = get_users_id;
+    const contact_info = get_users_id();
 
     for (const contact of contact_info) {
-        //if (!contact.email) continue;
-
-        let recipients = [];
+        const recipients = [];
 
         if (contact.email){
             recipients.push(contact.email)
@@ -38,23 +36,27 @@ async function send_email() {
             recipients.push(contact.guardian_email)
         }
 
-        await transporter.send_email({
+        const mail_options = {
             from: 'iamerror98@gmail.com',
             to: recipients.join(','),
             subject: 'Medication Reminder',
             html: html
-        });
+        };
+        const info = await transporter.sendMail(mail_options);
 
+        console.log(`Email sent to user ${contact.id}`);
+        console.log(info.messageId);
         console.log(`Email sent to ${contact.email}`);
+        console.log(get_users_id());
     };
     
 };
 
 
-authentication_.sendMail(mail_options, (err,info)=> {
-    if(err) {
-        console.log(err)
-    } else {
-        console.log(info)
-        }
+send_email()
+    .then(() => {
+        console.log("Finished sending reminders.");
+    })
+    .catch((error) => {
+        console.error("Error sending emails:", error);
     });

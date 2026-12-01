@@ -8,14 +8,6 @@ function get_users_id() {
 
 };
 
-//function get_user_info(id) {
-//    return db.prepare(`
-//        SELECT id, first_name, email, phone, guardian_email, password_hash, created_by
-//        FROM users
-//        WHERE id = ?
-//       `).get(id);
-//};
-
 module.exports = {
     get_users_id
 };
