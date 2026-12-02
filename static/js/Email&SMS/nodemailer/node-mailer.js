@@ -1,4 +1,7 @@
+require("dotenv").config();
 const nodemailer = require("nodemailer");
+const {get_users_id} = require("../users");
+
 
 const html = `
 
@@ -7,31 +10,55 @@ const html = `
 `;
 
 // Create a transporter using SMTP
-const authentication_ = nodemailer.createTransport({
+const transporter = nodemailer.createTransport({
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
     auth: {
-        user: 'iamerror98@gmail.com',
+        user: process.env.EMAIL_USER,
 
-        //put the email and password for the email here. Erased the previous one because I do not want to be hacked.
-        pass: 'zufn gdxh ingl gbws',
+        //put the email and password for the email here. 
+        // Password can only be used for this
+        pass: process.env.EMAIL_PASS,
   }
 });
+async function send_email() {
 
-const mail_options = {
-    from: 'iamerror98@gmail.com',
-    //You can add multiple recipients by doing this...
-    // to: ['recipient1@example.com', 'recipient2@example.com'],
-    to: 'jhamon@unomaha.edu',
-    subject: 'Medication Reminder',
-    html: html
-};   
+    const contact_info = get_users_id();
 
-authentication_.sendMail(mail_options, (err,info)=> {
-    if(err) {
-        console.log(err)
-    } else {
-        console.log(info)
+    for (const contact of contact_info) {
+        const recipients = [];
+
+        if (contact.email){
+            recipients.push(contact.email)
         }
+
+        if (contact.guardian_email) {
+            recipients.push(contact.guardian_email)
+        }
+
+        const mail_options = {
+            from: 'iamerror98@gmail.com',
+            //joins both emails into one string
+            to: recipients.join(','),
+            subject: 'Medication Reminder',
+            html: html
+        };
+        const info = await transporter.sendMail(mail_options);
+
+        console.log(`Email sent to user ${contact.id}`);
+        console.log(info.messageId);
+        console.log(`Email sent to ${contact.email}`);
+        console.log(get_users_id());
+    };
+    
+};
+
+
+send_email()
+    .then(() => {
+        console.log("Finished sending reminders.");
+    })
+    .catch((error) => {
+        console.error("Error sending emails:", error);
     });
