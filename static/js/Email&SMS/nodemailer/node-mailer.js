@@ -1,3 +1,4 @@
+require("dotenv").config();
 const nodemailer = require("nodemailer");
 const {get_users_id} = require("../users");
 
@@ -14,11 +15,11 @@ const transporter = nodemailer.createTransport({
     port: 465,
     secure: true,
     auth: {
-        user: 'iamerror98@gmail.com',
+        user: process.env.EMAIL_USER,
 
         //put the email and password for the email here. 
         // Password can only be used for this
-        pass: 'zufn gdxh ingl gbws',
+        pass: process.env.EMAIL_PASS,
   }
 });
 async function send_email() {
@@ -38,6 +39,7 @@ async function send_email() {
 
         const mail_options = {
             from: 'iamerror98@gmail.com',
+            //joins both emails into one string
             to: recipients.join(','),
             subject: 'Medication Reminder',
             html: html
