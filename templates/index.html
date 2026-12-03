@@ -9,6 +9,17 @@
     <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
     {% block form_script %}<script src="{{ url_for('static', filename='js/medication-adder.js') }}" defer></script>{% endblock %}
     <script src="{{ url_for('static', filename='js/medication-status.js') }}" defer></script>
+    <style>
+    #logout-option {
+        color: red;
+        font-weight: bold;
+        width: 100%;
+    }
+
+    #logout-option:hover {
+        background-color: #fee2e2;
+    }
+</style>
 </head>
 <body class="dashboard-page">
     <div class="dashboard-layout">
@@ -25,7 +36,7 @@
                 <div class="account-menu" id="account-menu" hidden>
                     <button type="button" id="profile-option">Profile</button>
                     <button type="button" id="account-settings-option">Settings</button>
-                    <button type="button" id="login-option">Login</button>
+                    <button type="button" id="logout-option">Sign Out</button>
                 </div>
 
                 <button type="button" class="account" id="account-button"
