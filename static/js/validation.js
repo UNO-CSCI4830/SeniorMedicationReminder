@@ -76,3 +76,22 @@ allInputs.forEach(input => {
         }
     })
 })
+
+const guardianCheckbox = document.getElementById('guardian-checkbox');
+const guardianFields = document.getElementById('guardian-fields');
+const guardianEmail = document.getElementById('guardian-email-input');
+
+if (guardianCheckbox && guardianFields && guardianEmail) {
+    function updateGuardian() {
+        guardianFields.hidden = !guardianCheckbox.checked;
+        guardianEmail.required = guardianCheckbox.checked;
+        guardianEmail.disabled = !guardianCheckbox.checked;
+
+        if (!guardianCheckbox.checked) {
+            guardianEmail.value = '';
+        }
+    }
+
+    guardianCheckbox.addEventListener('change', updateGuardian);
+    updateGuardian();
+}

@@ -147,3 +147,45 @@ form div.incorrect input {
         font-size: 2.2rem;
     }
 }
+
+form > div.checkbox-row {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+}
+
+form .checkbox-row input {
+    flex-grow: 0;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary-color);
+    cursor: pointer;
+}
+
+.checkbox-row label {
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.guardian-fields {
+    width: 100%;
+    padding: 16px;
+    border: 2px dashed var(--primary-color);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.guardian-fields h2 {
+    font-size: 1.1rem;
+}
+
+.guardian-fields > div {
+    display: flex;
+    width: 100%;
+}
+
+.guardian-fields[hidden] {
+    display: none;
+}

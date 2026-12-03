@@ -49,6 +49,7 @@ def signup():
         first_name = request.form.get("firstname", "").strip()
         email = request.form.get("email", "").strip().lower()
         phone_number = request.form.get("phone_number", "").strip()
+        guardian_email = request.form.get("guardian_email", "").strip().lower()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
 
@@ -60,7 +61,12 @@ def signup():
 
         if len(password) < 8:
             return render_template("signup.html", error="Password must be at least 8 characters.")
+        if guardian_email:
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", guardian_email):
+                return render_template("signup.html", error="Enter a valid guardian email.")
 
+            if guardian_email == email:
+                return render_template("signup.html", error="Guardian email must be different from your account email.")
         db = get_db()
 
         existing_user = db.execute(
@@ -73,8 +79,8 @@ def signup():
         password_hash = generate_password_hash(password)
 
         db.execute(
-            "INSERT INTO users (first_name, email, phone, password_hash) VALUES (?, ?, ?, ?)",
-            (first_name, email, phone_number, password_hash)
+            "INSERT INTO users (first_name, email, phone, password_hash, guardian_email) VALUES (?, ?, ?, ?, ?)",
+            (first_name, email, phone_number, password_hash, guardian_email or None)
         )
         db.commit()
 

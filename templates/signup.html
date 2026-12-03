@@ -30,6 +30,21 @@
     <div>
         <input required type="password" name="confirm_password" id="confirm-password-input" placeholder="Confirm Password">
     </div>
+    <div class="checkbox-row">
+        <input type="checkbox" id="guardian-checkbox">
+        <label for="guardian-checkbox">I have a guardian</label>
+    </div>
+
+    <div class="guardian-fields" id="guardian-fields" hidden>
+        <h2>Guardian Information</h2>
+        <div>
+            <input type="email"
+                name="guardian_email"
+                id="guardian-email-input"
+                placeholder="Guardian Email"
+                disabled>
+        </div>
+    </div>
     <button type="submit">Sign Up</button>
 </form>
 <p>Already have an account? <a href="{{ url_for('main.login')}}">Login</a></p>
