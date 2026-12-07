@@ -55,8 +55,12 @@
         <main class="dashboard-main">
             <header class="dashboard-header">
                 <h1>{% block heading %}<span class="desktop-medications-title">My Medication Reminder</span><span class="mobile-medications-title">My Medications</span>{% endblock %}</h1>
-                <button class="settings-button" id="open-settings" type="button" aria-haspopup="dialog" aria-controls="accessibility-settings">
-                    <span aria-hidden="true">&#9881;</span> Text Sizes
+                <button class="settings-button" id="open-settings" type="button" aria-label="Accessibility settings" aria-haspopup="dialog" aria-controls="accessibility-settings">
+                    <svg class="settings-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        <circle cx="12" cy="7" r="1.5" fill="currentColor"/>
+                        <path d="M7 10l5 1 5-1M12 11v3m0 0-2.5 4m2.5-4 2.5 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                 </button>
             </header>
             {% block content %}
@@ -175,7 +179,7 @@
                     <option value="grayscale">Grayscale</option>
                 </select>
             </label>
-            <p id="palette-help">Choose the colors you find easiest to distinguish. Status labels and symbols stay visible in every palette.</p>
+            <p id="palette-help">Choose the colors you find easiest to distinguish.</p>
             <div class="palette-preview" aria-label="Status color preview">
                 <span class="status status-taken"><span aria-hidden="true">&#10003; </span>Taken</span>
                 <span class="status status-missed"><span aria-hidden="true">&#10005; </span>Missed</span>
