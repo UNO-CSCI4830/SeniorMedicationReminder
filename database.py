@@ -58,6 +58,8 @@ def init_db(app):
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone)")
         if "guardian_email" not in columns:
             db.execute("ALTER TABLE users ADD COLUMN guardian_email TEXT COLLATE NOCASE")
+        if "guardian_phone" not in columns:
+            db.execute("ALTER TABLE users ADD COLUMN guardian_phone TEXT")
         db.execute(f'CREATE TABLE IF NOT EXISTS medications ({MEDICATION_COLUMNS})')
         db.execute('''
             CREATE TABLE IF NOT EXISTS medication_history (
@@ -76,4 +78,9 @@ def init_db(app):
             CREATE INDEX IF NOT EXISTS idx_medication_history_date
             ON medication_history (user_id, scheduled_at)
         ''')
+        history_columns = [row['name'] for row in db.execute('PRAGMA table_info(medication_history)')]
+        if 'missed_email_attempted' not in history_columns:
+            db.execute('ALTER TABLE medication_history ADD COLUMN missed_email_attempted INTEGER NOT NULL DEFAULT 0')
+        if 'missed_sms_attempted' not in history_columns:
+            db.execute('ALTER TABLE medication_history ADD COLUMN missed_sms_attempted INTEGER NOT NULL DEFAULT 0')
         db.commit()

@@ -4,6 +4,8 @@ import time
 from zoneinfo import ZoneInfo
 
 from database import get_db
+from caretaker_email import MISSED_GRACE_SECONDS, dose_email_recipients, send_dose_email
+from dose_sms import dose_sms_recipients, send_dose_sms
 
 DAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 
@@ -36,6 +38,21 @@ def overdue_text(seconds):
     return f'Due {amount} {unit}{"s" if amount != 1 else ""} ago'
 
 
+def claim_missed_alerts(db, user_id, now, *, sms=False):
+    attempt_column = 'missed_sms_attempted' if sms else 'missed_email_attempted'
+    return db.execute(f'''
+        UPDATE medication_history
+        SET {attempt_column} = 1
+        WHERE user_id = ? AND taken = 0 AND {attempt_column} = 0
+          AND scheduled_at <= ?
+          AND (medication_id, scheduled_at) IN (
+              SELECT id, scheduled_at FROM medications
+              WHERE user_id = ? AND status = 'missed'
+          )
+        RETURNING name, scheduled_at, reminder_timezone
+    ''', (user_id, now - MISSED_GRACE_SECONDS, user_id)).fetchall()
+
+
 def medication_states(user_id):
     now = time.time()
     db = get_db()
@@ -45,7 +62,18 @@ def medication_states(user_id):
         if due != row['scheduled_at']:
             db.execute("UPDATE medications SET scheduled_at = ?, status = 'missed' WHERE id = ?", (due, row['id']))
     db.execute("UPDATE medications SET status = 'missed' WHERE user_id = ? AND status = 'upcoming' AND scheduled_at <= ?", (user_id, now))
+    recipients = dose_email_recipients(db, user_id, taken=False)
+    phone_numbers = dose_sms_recipients(db, user_id, taken=False)
+    missed_doses = claim_missed_alerts(db, user_id, now) if recipients else []
+    missed_sms_doses = claim_missed_alerts(db, user_id, now, sms=True) if phone_numbers else []
     db.commit()
+    for dose in missed_doses:
+        for recipient, account_label in recipients:
+            send_dose_email(recipient, account_label, dose['name'],
+                            dose['scheduled_at'], dose['reminder_timezone'], taken=False)
+    for _ in missed_sms_doses:
+        for phone in phone_numbers:
+            send_dose_sms(phone)
     medications = []
     for row in db.execute('SELECT * FROM medications WHERE user_id = ? ORDER BY id DESC', (user_id,)).fetchall():
         medication = dict(row)

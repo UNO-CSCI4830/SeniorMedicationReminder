@@ -7,10 +7,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const toggleDeleteButton = document.getElementById("toggle-delete-button");
     const deleteFormContainer = document.getElementById("delete-form-container");
 
-    const toggleGuardianButton = document.getElementById("toggle-guardian-button");
-    const guardianFormContainer = document.getElementById("guardian-form-container");
-    const guardianEmailInput = document.getElementById("guardian_email");
-
     const togglePhoneButton = document.getElementById("toggle-phone-button");
     const phoneFormContainer = document.getElementById("phone-form-container");
     const phoneNumberInput = document.getElementById("phone_number");
@@ -37,20 +33,24 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    if (toggleGuardianButton && guardianFormContainer) {
-        const defaultGuardianLabel = toggleGuardianButton.dataset.defaultLabel || "Add";
+    const guardianButtons = document.querySelectorAll("#toggle-guardian-button, #toggle-guardian-phone-button");
+    guardianButtons.forEach(function (button) {
+        const formContainer = document.getElementById(button.getAttribute("aria-controls"));
+        if (!formContainer) return;
 
-        toggleGuardianButton.addEventListener("click", function () {
-            const isOpening = guardianFormContainer.hidden;
-            guardianFormContainer.hidden = !isOpening;
-            toggleGuardianButton.textContent = isOpening ? "Cancel" : defaultGuardianLabel;
-            toggleGuardianButton.setAttribute("aria-expanded", String(isOpening));
+        const input = formContainer.querySelector("input");
+        const defaultLabel = button.dataset.defaultLabel || "Add";
+        button.addEventListener("click", function () {
+            const isOpening = formContainer.hidden;
+            formContainer.hidden = !isOpening;
+            button.textContent = isOpening ? "Cancel" : defaultLabel;
+            button.setAttribute("aria-expanded", String(isOpening));
 
-            if (isOpening && guardianEmailInput) {
-                guardianEmailInput.focus();
+            if (isOpening && input) {
+                input.focus();
             }
         });
-    }
+    });
 
     if (togglePhoneButton && phoneFormContainer) {
     const defaultPhoneLabel = togglePhoneButton.dataset.defaultLabel || "Add";

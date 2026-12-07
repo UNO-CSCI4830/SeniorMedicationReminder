@@ -317,6 +317,46 @@
             </form>
         </div>
 
+        {% set guardian_phone = user.guardian_phone if user else none %}
+        {% set guardian_phone_action = 'Change' if guardian_phone else 'Add' %}
+        <div class="option-row">
+            <div>
+                <strong>{{ guardian_phone_action }} Guardian / Caretaker Phone</strong>
+                <p>
+                    {% if guardian_phone %}
+                        Current guardian phone: <span>{{ guardian_phone }}</span>
+                    {% else %}
+                        Add a phone number for a parent, guardian, or caretaker.
+                    {% endif %}
+                </p>
+            </div>
+            <button type="button"
+                    id="toggle-guardian-phone-button"
+                    class="action-button"
+                    data-default-label="{{ guardian_phone_action }}"
+                    aria-expanded="{{ 'true' if guardian_phone_error else 'false' }}"
+                    aria-controls="guardian-phone-form-container">
+                {{ 'Cancel' if guardian_phone_error else guardian_phone_action }}
+            </button>
+        </div>
+
+        <div id="guardian-phone-form-container" {% if not guardian_phone_error %}hidden{% endif %}>
+            {% if guardian_phone_error %}
+                <p class="form-error" role="alert">{{ guardian_phone_error }}</p>
+            {% endif %}
+            <form action="{{ url_for('main.update_guardian_phone') }}" method="POST">
+                <div>
+                    <label for="guardian_phone">
+                        {{ 'New Guardian / Caretaker Phone' if guardian_phone else 'Guardian / Caretaker Phone' }}
+                    </label>
+                    <input type="tel" id="guardian_phone" name="guardian_phone"
+                           autocomplete="tel" placeholder="+14025550123"
+                           value="{{ guardian_phone or '' }}">
+                </div>
+                <button type="submit" class="action-button">Save Phone Number</button>
+            </form>
+        </div>
+
         <!-- PRIVACY AND DATA -->
         <section class="profile-card">
             <h2>Privacy & Data</h2>
