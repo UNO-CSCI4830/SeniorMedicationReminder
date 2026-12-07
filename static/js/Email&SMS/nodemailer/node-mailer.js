@@ -1,6 +1,6 @@
-require("dotenv").config();
+if (require.main === module) require("dotenv").config();
 const nodemailer = require("nodemailer");
-const {get_users_id} = require("../users");
+
 
 
 const html = `
@@ -22,7 +22,14 @@ const transporter = nodemailer.createTransport({
         pass: process.env.EMAIL_PASS,
   }
 });
+function sendEmail(mailOptions) {
+    return transporter.sendMail({ from: process.env.EMAIL_USER, ...mailOptions });
+}
+
+module.exports = { sendEmail };
+
 async function send_email() {
+    const {get_users_id} = require("../users");
 
     const contact_info = get_users_id();
 
@@ -44,18 +51,18 @@ async function send_email() {
             subject: 'Medication Reminder',
             html: html
         };
-        const info = await transporter.sendMail(mail_options);
+        const info = await sendEmail(mail_options);
 
         console.log(`Email sent to user ${contact.id}`);
         console.log(info.messageId);
         console.log(`Email sent to ${contact.email}`);
-        console.log(get_users_id());
+
     };
     
 };
 
 
-send_email()
+if (require.main === module) send_email()
     .then(() => {
         console.log("Finished sending reminders.");
     })

@@ -7,6 +7,8 @@ from flask import Blueprint, abort, current_app, jsonify, redirect, render_templ
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import get_db
+from caretaker_email import dose_email_recipients, send_dose_email
+from dose_sms import dose_sms_recipients, normalize_phone, send_dose_sms
 from scheduling import DAYS, medication_states, next_due, save_dose, save_elapsed_doses
 
 main = Blueprint('main', __name__)
@@ -317,11 +319,18 @@ def update_status(medication_id):
     expected = request.form.get('scheduled_at')
     if expected is not None and expected != str(medication['scheduled_at']):
         abort(409, description='This reminder has changed. Return to the dashboard and check the scheduled dose.')
-    if medication['status'] != 'taken':
+    newly_taken = medication['status'] != 'taken'
+    if newly_taken:
         recorded_at = int(datetime.now(timezone.utc).timestamp())
         save_dose(db, medication, medication['scheduled_at'], True, recorded_at)
         db.execute('UPDATE medications SET status = ? WHERE id = ? AND user_id = ?', (status, medication_id, user_id))
     db.commit()
+    if newly_taken:
+        for recipient, account_label in dose_email_recipients(db, user_id, taken=True):
+            send_dose_email(recipient, account_label, medication['name'],
+                            medication['scheduled_at'], medication['reminder_timezone'], taken=True)
+        for recipient in dose_sms_recipients(db, user_id, taken=True):
+            send_dose_sms(recipient)
     return redirect(url_for('main.home'), code=303)
 
 #routes to profile page
@@ -421,6 +430,22 @@ def update_guardian_email():
 
     return render_template(
         "accountSetting.html", user=user, guardian_success="Guardian email updated!")
+
+@main.post('/update-guardian-phone')
+@login_required
+def update_guardian_phone():
+    value = request.form.get('guardian_phone', '').strip()
+    phone = normalize_phone(value)
+    db = get_db()
+    user_id = session['user_id']
+    user = db.execute('SELECT * FROM users WHERE id = ?', (user_id,)).fetchone()
+    if value and not phone:
+        return render_template('accountSetting.html', user=user,
+                               guardian_phone_error='Enter a valid number with country code, such as +14025550123.'), 400
+    db.execute('UPDATE users SET guardian_phone = ? WHERE id = ?', (phone, user_id))
+    db.commit()
+    return redirect(url_for('main.account_settings'), code=303)
+
 
 #routes add phone number
 @main.route("/update-phone", methods=["POST"])

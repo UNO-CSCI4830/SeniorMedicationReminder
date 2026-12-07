@@ -39,13 +39,13 @@
                     <button type="button" id="logout-option">Sign Out</button>
                 </div>
 
+                {% set account_name = (session.get('user_name') or '') | trim %}
                 <button type="button" class="account" id="account-button"
                         aria-expanded="false" aria-controls="account-menu">
-                    <span class="avatar" aria-hidden="true">SM</span>
-                    <span>
-                        <strong><span class="account-prefix">My </span>Account</strong>
-                        <small>Demo profile</small>
-                    </span>
+                    {% if account_name %}
+                        <span class="avatar" aria-hidden="true">{{ account_name[0] | upper }}</span>
+                    {% endif %}
+                    <strong>{{ account_name or 'Account' }}</strong>
                 </button>
             </div>
 
