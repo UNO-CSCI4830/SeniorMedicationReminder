@@ -54,7 +54,11 @@ body.dashboard-page {
 .dashboard-page h3 { font-size: 1.25rem; }
 
 .dashboard-page .settings-button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
     min-height: 44px;
+    padding: 8px;
     background: #fff;
     color: #333;
     font-size: 1rem;
@@ -72,7 +76,7 @@ body.dashboard-page {
 .add-medication-button small { display: block; font-size: 0.875rem; font-weight: 400; }
 .dashboard-page .add-medication-button:hover { background: #78d978; color: #000; }
 .dashboard-page button:focus-visible { outline: 3px solid #333; outline-offset: 3px; }
-.settings-button small { display: block; font-size: 0.75rem; }
+.settings-icon { width: 1.5rem; height: 1.5rem; }
 .section-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .section-description { margin: 8px 0 24px; }
 .medication-list { display: grid; gap: 16px; list-style: none; }
